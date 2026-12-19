@@ -47,42 +47,34 @@ function cloneCourse(course: (typeof CATALOG)[number]): Course {
   };
 }
 
-function aliasIndex(courses: Course[]): Map<string, Course> {
-  const map = new Map<string, Course>();
-  const byName = new Map(courses.map((course) => [course.name.toLowerCase(), course]));
-  for (const course of CATALOG) {
-    const target = byName.get(course.name.toLowerCase());
-    if (!target) continue;
-    map.set(course.name.toLowerCase(), target);
-    for (const alias of course.aliases) map.set(alias.toLowerCase(), target);
-  }
-  for (const course of courses) {
-    if (!map.has(course.name.toLowerCase())) map.set(course.name.toLowerCase(), course);
-  }
-  return map;
+function compactName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-/** Built-in holes win, unless this computer has a corrected card. Saved rounds only add tees the card doesn't already list. */
+function isSameBuiltIn(savedName: string, builtIn: { name: string; aliases: string[] }): boolean {
+  const saved = compactName(savedName);
+  if (saved === compactName(builtIn.name)) return true;
+  if (builtIn.aliases.some((alias) => compactName(alias) === saved)) return true;
+  if (compactName(builtIn.name) !== "pinehurstno5") return false;
+  const loose = saved.replace(/golf|course|resort|country|club/g, "");
+  return /pinhurs?t/.test(loose) && /5$/.test(loose) && !/no[0-46-9]|number[0-46-9]/.test(loose);
+}
+
+/** Built-in holes and tees win. A local card with the same name, including a hand-typed Pinehurst No. 5, is not kept beside the real one. */
 export function mergeCourses(saved: Course[]): Course[] {
   const courses = CATALOG.map(cloneCourse);
-  const map = aliasIndex(courses);
   const owned = new Map(courses.map((course) => [course.name, course]));
   for (const course of saved) {
-    const canonical = map.get(course.name.toLowerCase());
-    if (!canonical) {
+    const builtIn = CATALOG.find((item) => isSameBuiltIn(course.name, item));
+    const canonical = builtIn ? owned.get(builtIn.name) : undefined;
+    if (!canonical || !builtIn) {
       if (!owned.has(course.name)) owned.set(course.name, course);
       continue;
     }
-    if (course.holesCustom && course.holes && course.holes.length === 18) {
+    const localPinehurst = compactName(builtIn.name) === "pinehurstno5";
+    if (!localPinehurst && course.holesCustom && course.holes && course.holes.length === 18) {
       canonical.holes = course.holes.map((hole) => ({ ...hole }));
       canonical.holesCustom = true;
-    } else if (!canonical.holes && course.holes && course.name.toLowerCase() === canonical.name.toLowerCase()) {
-      canonical.holes = course.holes;
-    }
-    for (const tee of course.tees) {
-      if (!canonical.tees.some((item) => item.name.toLowerCase() === tee.name.toLowerCase())) {
-        canonical.tees.push(tee);
-      }
     }
   }
   return [...owned.values()].sort((a, b) => a.name.localeCompare(b.name));
