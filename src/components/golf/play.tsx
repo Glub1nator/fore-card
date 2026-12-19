@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -16,10 +16,27 @@ import {
   type WolfCall,
 } from "@/lib/golf/engine";
 import { emptyPlayer, useGolf } from "@/lib/golf/store";
+import type { Course } from "@/lib/golf/seed";
 import { cardBlocker, indexFor, scoreCard } from "@/lib/golf/view";
 import { Button, controlClass, Field } from "./shell";
 
 const PINS: Pin[] = ["Easy", "Medium", "Hard"];
+
+function courseLabels(course: Course): string[] {
+  return [course.name, ...(course.aliases ?? [])];
+}
+
+function courseMatches(course: Course, needle: string): boolean {
+  const query = needle.trim().toLowerCase();
+  if (!query) return true;
+  return courseLabels(course).some((label) => label.toLowerCase().includes(query));
+}
+
+function exactCourse(courses: Course[], needle: string): Course | undefined {
+  const query = needle.trim().toLowerCase();
+  if (!query) return undefined;
+  return courses.find((course) => courseLabels(course).some((label) => label.toLowerCase() === query));
+}
 
 function formatsFor(count: number): Format[] {
   if (count === 2) return ["skins"];
@@ -91,10 +108,22 @@ function Setup() {
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [newbie, setNewbie] = useState("");
   const [error, setError] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
 
   const course = courses.find((item) => item.name === courseName) ?? fallback;
-  const shown = courses.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const shown = useMemo(() => courses.filter((item) => courseMatches(item, query)), [courses, query]);
+  const listed = shown.some((item) => item.name === course?.name) || !course ? shown : [course, ...shown];
   const layout = holesOf(course?.holes ?? null);
+
+  useEffect(() => {
+    if (query.trim()) return;
+    listRef.current?.querySelector<HTMLElement>("[data-current='true']")?.scrollIntoView({ block: "nearest" });
+  }, [course?.name, query]);
+
+  function chooseCourse(name: string) {
+    setCourseName(name);
+    setQuery(name);
+  }
 
   function teeName(player: string) {
     const chosen = tees[player];
@@ -167,21 +196,49 @@ function Setup() {
           <input
             className={controlClass}
             value={query}
-            placeholder="Glorietta, Pete Dye, Awbrey…"
-            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Type Spyglass Hill, or scroll the list"
+            onChange={(event) => {
+              const next = event.target.value;
+              const exact = exactCourse(courses, next);
+              if (exact) {
+                setQuery(exact.name);
+                setCourseName(exact.name);
+                return;
+              }
+              setQuery(next);
+              const hits = courses.filter((item) => courseMatches(item, next));
+              if (next.trim() && hits.length === 1) setCourseName(hits[0].name);
+            }}
           />
         </Field>
-        <Field label="Course">
-          <select className={controlClass} value={course?.name ?? ""} onChange={(event) => setCourseName(event.target.value)}>
-            {(shown.some((item) => item.name === course?.name) ? shown : course ? [course, ...shown] : shown)
-              .slice(0, 80)
-              .map((item) => (
-              <option key={item.name} value={item.name}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+        <Field label={`Course · ${listed.length} in this list`}>
+          <div ref={listRef} className="max-h-72 overflow-y-auto rounded-xl border border-line bg-bg">
+            {listed.map((item) => {
+              const current = item.name === course?.name;
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  data-current={current ? "true" : "false"}
+                  className={cn(
+                    "block w-full px-3 py-2 text-left text-sm",
+                    current ? "bg-fairway text-on-fairway" : "text-ink",
+                  )}
+                  onClick={() => chooseCourse(item.name)}
+                >
+                  {item.name}
+                  {item.place ? <span className={current ? "opacity-80" : "text-muted"}> · {item.place}</span> : null}
+                </button>
+              );
+            })}
+            {listed.length === 0 ? <p className="px-3 py-2 text-sm text-muted">No course by that name.</p> : null}
+          </div>
         </Field>
+        {query.trim() ? (
+          <button type="button" className="self-start text-sm text-fairway-ink" onClick={() => setQuery("")}>
+            Show every course
+          </button>
+        ) : null}
         {course && !course.holes ? (
           <p className="text-sm text-muted">
             No hole map for this course, so strokes use a standard index. The handicap still uses slope and rating.
@@ -202,7 +259,7 @@ function Setup() {
             }}
           />
         ) : null}
-        {query.trim() && !courses.some((item) => item.name.toLowerCase() === query.trim().toLowerCase()) ? (
+        {query.trim() && shown.length === 0 ? (
           <Button
             variant="ghost"
             onClick={() => {

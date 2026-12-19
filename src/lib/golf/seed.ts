@@ -30,6 +30,7 @@ export type HoleSetup = { par: number; si: number };
 export type Course = {
   name: string;
   place?: string;
+  aliases?: string[];
   holes: HoleSetup[] | null;
   /** True when someone corrected the stroke indexes on this computer. Those beat the built-in card. */
   holesCustom?: boolean;
@@ -40,6 +41,7 @@ function cloneCourse(course: (typeof CATALOG)[number]): Course {
   return {
     name: course.name,
     place: course.place ?? undefined,
+    aliases: [...course.aliases],
     holes: course.holes ? course.holes.map((hole) => ({ ...hole })) : null,
     tees: course.tees.map((tee) => ({ ...tee })),
   };
