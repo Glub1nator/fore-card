@@ -10606,6 +10606,62 @@ export const CATALOG: CatalogCourse[] = [
     ]
   },
   {
+    "name": "Pinehurst No. 5",
+    "aliases": [
+      "Pinehurst No 5",
+      "Pinehurst #5",
+      "Pinehurst Number 5"
+    ],
+    "place": "Pinehurst, North Carolina",
+    "tees": [
+      {
+        "name": "Gold",
+        "slope": 136,
+        "rating": 72.7
+      },
+      {
+        "name": "Blue",
+        "slope": 134,
+        "rating": 71.7
+      },
+      {
+        "name": "White",
+        "slope": 127,
+        "rating": 69.8
+      },
+      {
+        "name": "Green",
+        "slope": 120,
+        "rating": 67.6
+      },
+      {
+        "name": "Red",
+        "slope": 111,
+        "rating": 65.5
+      }
+    ],
+    "holes": [
+      { "par": 4, "si": 7 },
+      { "par": 5, "si": 3 },
+      { "par": 4, "si": 15 },
+      { "par": 4, "si": 1 },
+      { "par": 3, "si": 17 },
+      { "par": 4, "si": 11 },
+      { "par": 4, "si": 13 },
+      { "par": 4, "si": 5 },
+      { "par": 4, "si": 9 },
+      { "par": 4, "si": 6 },
+      { "par": 4, "si": 16 },
+      { "par": 3, "si": 18 },
+      { "par": 5, "si": 2 },
+      { "par": 3, "si": 10 },
+      { "par": 4, "si": 8 },
+      { "par": 5, "si": 4 },
+      { "par": 4, "si": 12 },
+      { "par": 4, "si": 14 }
+    ]
+  },
+  {
     "name": "Pinehurst No. 6",
     "aliases": [
       "Pinehurst No 6"
